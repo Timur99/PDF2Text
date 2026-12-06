@@ -131,7 +131,7 @@ def create_server(allowed_dirs: list[Path]) -> MCPServer:
 
     @server.tool(annotations=annotations)
     async def list_engines() -> dict[str, Any]:
-        """List locally available engines. auto prefers Apple Vision, then PaddleOCR."""
+        """List locally available engines. auto prefers Apple Vision, then Indra, then PaddleOCR."""
         async with worker_slot:
             return await run_worker({"operation": "engines"})
 

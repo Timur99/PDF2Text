@@ -22,6 +22,7 @@ class EngineChoice(str, Enum):
     auto = "auto"
     native = "native"
     vision = "vision"
+    indra = "indra"
     paddleocr = "paddleocr"
 
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 from backend.domain.models import EngineChoice, ProcessingPath, TriageResult
 
 # Явный выбор движка = принудительный OCR всех страниц, без оглядки на triage.
-FORCED_OCR_ENGINES = {EngineChoice.vision, EngineChoice.paddleocr}
+FORCED_OCR_ENGINES = {EngineChoice.vision, EngineChoice.indra, EngineChoice.paddleocr}
 
 
 def pages_for_ocr(

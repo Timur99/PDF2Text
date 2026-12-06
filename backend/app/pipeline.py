@@ -125,11 +125,14 @@ class DocumentPipeline:
     def _unavailable_message(self, choice: EngineChoice) -> str:
         if choice == EngineChoice.vision:
             return "Apple Vision недоступен. Нужна macOS и: pip install '.[vision]'"
+        if choice == EngineChoice.indra:
+            return "Indra не установлена. Выполните: pip install '.[indra]'"
         if choice == EngineChoice.paddleocr:
             return "PaddleOCR не установлен. Выполните: pip install '.[ocr]'"
         return (
             "Документу нужен OCR, но ни один движок не доступен. "
-            "Установите Apple Vision (pip install '.[vision]') или PaddleOCR (pip install '.[ocr]'). "
+            "Установите Apple Vision (pip install '.[vision]'), Indra (pip install '.[indra]') "
+            "или PaddleOCR (pip install '.[ocr]'). "
             "Для text-based PDF подойдёт режим Native."
         )
 

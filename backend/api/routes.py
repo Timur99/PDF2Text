@@ -45,6 +45,16 @@ def _engine_available(name: str) -> bool:
 
 @router.get("/engines")
 def engines() -> dict:
+    # Второй распознаватель — один сегмент, как требует DESIGN.md: если стоит
+    # Indra, она и показывается; иначе PaddleOCR. Оба одновременно не нужны.
+    fallback = "indra" if _engine_available("indra") else "paddleocr"
+    fallback_description = (
+        "Второй распознаватель — на случай, если первый ошибся на конкретном "
+        "файле. Быстрый, на CPU, ставится отдельно (pip install '.[indra]')"
+        if fallback == "indra"
+        else "Второй распознаватель — на случай, если первый ошибся на "
+        "конкретном файле. Заметно медленнее, ставится отдельно"
+    )
     return {
         "default": EngineChoice.auto.value,
         "engines": [
@@ -74,11 +84,10 @@ def engines() -> dict:
                 "страницу, даже если текст на ней уже есть",
             },
             {
-                "id": "paddleocr",
+                "id": fallback,
                 "label": "Другой движок",
-                "available": _engine_available("paddleocr"),
-                "description": "Второй распознаватель — на случай, если первый ошибся на "
-                "конкретном файле. Заметно медленнее, ставится отдельно",
+                "available": _engine_available(fallback),
+                "description": fallback_description,
             },
         ],
     }
