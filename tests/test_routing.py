@@ -119,25 +119,30 @@ def test_auto_prefers_first_available_engine() -> None:
     import tempfile
 
     store = JobStore(Path(tempfile.mkdtemp()))
-    vision, paddle = Stub("vision", True), Stub("paddleocr", True)
+    vision, indra, paddle = Stub("vision", True), Stub("indra", True), Stub("paddleocr", True)
 
-    pipeline = DocumentPipeline(store, [vision, paddle])
+    pipeline = DocumentPipeline(store, [vision, indra, paddle])
     assert pipeline.select_engine(EngineChoice.auto) is vision
+    assert pipeline.select_engine(EngineChoice.indra) is indra
     assert pipeline.select_engine(EngineChoice.paddleocr) is paddle
     assert pipeline.select_engine(EngineChoice.vision) is vision
     assert pipeline.select_engine(EngineChoice.native) is None
 
-    # Vision недоступен (не macOS) — «Авто» откатывается на PaddleOCR, а не падает.
-    fallback = DocumentPipeline(store, [Stub("vision", False), paddle])
-    assert fallback.select_engine(EngineChoice.auto) is paddle
+    # Vision недоступен (не macOS) — «Авто» откатывается на Indra, а не падает.
+    fallback = DocumentPipeline(store, [Stub("vision", False), indra, paddle])
+    assert fallback.select_engine(EngineChoice.auto) is indra
+
+    # Ни Indra, ни Vision — последний резерв PaddleOCR.
+    last = DocumentPipeline(store, [Stub("vision", False), Stub("indra", False), paddle])
+    assert last.select_engine(EngineChoice.auto) is paddle
 
     # Ни одного доступного — None, пайплайн выдаст понятную ошибку.
-    empty = DocumentPipeline(store, [Stub("vision", False), Stub("paddleocr", False)])
+    empty = DocumentPipeline(store, [Stub("vision", False), Stub("indra", False), Stub("paddleocr", False)])
     assert empty.select_engine(EngineChoice.auto) is None
 
 
 def test_forced_engines_ocr_every_page() -> None:
     triage = TriageResult(pdf_type="text_based", confidence=1.0, page_count=3)
-    for engine in (EngineChoice.vision, EngineChoice.paddleocr):
+    for engine in (EngineChoice.vision, EngineChoice.indra, EngineChoice.paddleocr):
         assert pages_for_ocr(is_pdf=True, page_count=3, engine=engine, triage=triage) == [1, 2, 3]
         assert ocr_reason(is_pdf=True, engine=engine, triage=triage) == "forced"

@@ -17,8 +17,10 @@ def test_engines_default_is_auto() -> None:
     body = response.json()
     assert body["default"] == "auto"
     ids = [item["id"] for item in body["engines"]]
-    # Vision перед PaddleOCR: он дефолтный движок, а порядок задаёт вид сегментов в UI.
-    assert ids == ["auto", "native", "vision", "paddleocr"]
+    # Vision перед запасным движком: он дефолтный, а порядок задаёт вид сегментов в UI.
+    assert ids[:3] == ["auto", "native", "vision"]
+    # Четвёртый сегмент — первый доступный из Indra/PaddleOCR (см. routes.engines).
+    assert ids[3] in {"indra", "paddleocr"}
     assert len(ids) <= 4, "DESIGN.md: больше четырёх пунктов в сегменты не влезает"
 
 

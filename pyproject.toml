@@ -35,6 +35,12 @@ ocr = [
   "paddlepaddle>=3.0",
   "paddleocr>=3.0",
 ]
+# Indra OCR — CPU-движок на ONNX Runtime; код Apache-2.0, веса под
+# modified OpenRAIL-M (бесплатно для исследований, личного использования
+# и организаций до $20M; см. docs/OCR_MODELS_EVALUATION.md)
+indra = [
+  "indra-ocr>=1.1",
+]
 # Apple Vision — встроенный в macOS OCR, только для macOS 13+
 vision = [
   "pyobjc-framework-Vision>=10.0; sys_platform == 'darwin'",
