@@ -185,6 +185,18 @@ def run_indra() -> None:
     run_pages("indra", recognize)
 
 
+def run_ocria() -> None:
+    # OCRia-nano-1 (LlamaIndex) — detector+router+recognizers+LayoutNet на ONNX Runtime.
+    from liteparse import LiteParse
+
+    parser = LiteParse(ocr_backend="ocria-nano", output_format="text")
+
+    def recognize(path: Path) -> str:
+        return parser.parse(str(path)).text
+
+    run_pages("ocria_nano", recognize)
+
+
 def run_minicpm() -> None:
     import urllib.request
 
@@ -321,7 +333,7 @@ def run_unlimited() -> None:
     )
 
     def recognize(path: Path) -> str:
-        text, _num_tokens = model.infer(
+        res = model.infer(
             tokenizer,
             image_file=str(path),
             save_results=False,
@@ -329,12 +341,34 @@ def run_unlimited() -> None:
             no_repeat_ngram_size=35,
             ngram_window=128,
         )
-        return text
+        # Возвращает строку либо кортеж (текст, число токенов, ...) —
+        # в разных ревизиях remote-кода по-разному.
+        if isinstance(res, str):
+            return res
+        if isinstance(res, dict):
+            return str(res.get("text", ""))
+        return str(res[0])
 
     run_pages("unlimited_ocr2", recognize)
 
 
 # ---------- Сводка ----------
+
+def clean_output(engine: str, text: str) -> str:
+    """Приводим вывод движка к чистому тексту перед метриками.
+
+    Unlimited-OCR 2 пишет layout-разметку (<PAGE><BLOCK>type[x0,y0,x1,y1]<FORK>текст) —
+    без чистки её теги считались бы ошибками против текстового эталона.
+    """
+    if engine != "unlimited_ocr2":
+        return text
+    lines = []
+    for line in text.splitlines():
+        if "<FORK>" in line:
+            line = line.split("<FORK>", 1)[1]
+        lines.append(line)
+    return "\n".join(lines)
+
 
 def score() -> None:
     results = load_results()
@@ -354,7 +388,7 @@ def score() -> None:
             out_file = OUT_DIR / engine / f"{stem}.txt"
             if not out_file.exists():
                 continue
-            hypothesis = out_file.read_text(encoding="utf-8")
+            hypothesis = clean_output(engine, out_file.read_text(encoding="utf-8"))
             cers.append(cer(truth, hypothesis))
             f1s.append(word_f1(truth, hypothesis))
             times.append(entry["seconds"])
@@ -380,7 +414,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run")
-    run.add_argument("engine", choices=["vision", "paddle", "indra", "minicpm", "xiaomi", "unlimited"])
+    run.add_argument("engine", choices=["vision", "paddle", "indra", "ocria", "minicpm", "xiaomi", "unlimited"])
     sub.add_parser("score")
     args = parser.parse_args()
     if args.cmd == "score":
@@ -390,6 +424,7 @@ def main() -> None:
         "vision": run_vision,
         "paddle": run_paddle,
         "indra": run_indra,
+        "ocria": run_ocria,
         "minicpm": run_minicpm,
         "xiaomi": run_xiaomi,
         "unlimited": run_unlimited,
